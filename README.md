@@ -48,3 +48,6 @@ from this repository. See `실행_라이브러리_및_안내.txt` for Korean ins
 Timing simulation verified four 610-second runs with the requested block orders.
 Rotation checks verified direction, preserved movement magnitude, and unrotated
 joystick logging. Physical display and joystick operation still require validation.
+
+Every task starts with the cursor and target center at the actual screen center.
+Trajectories are translated relative to their first sample; original files are unchanged.

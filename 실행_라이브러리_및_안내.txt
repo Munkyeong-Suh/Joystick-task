@@ -42,3 +42,7 @@ Experiment/main.py의 PERTURBATION_DEGREES 값으로 변경합니다.
 속도 크기는 유지하며 화면 경계에서는 기존 위치 제한이 적용됩니다.
 저장된 joystick은 기존과 동일하게 회전 전 입력 x 속도(3.5)입니다.
 perturbation_degrees, perturbation_direction, joystick_values 메타데이터를 저장합니다.
+
+각 task 시작 시 커서와 타깃 중심을 실제 화면 중앙에 고정합니다.
+첫 프레임은 중앙 위치를 표시하고 다음 프레임부터 입력/궤적 이동을 적용합니다.
+원본 궤적 파일은 유지하고 시작점 기준으로 평행이동합니다. 화면 경계 제한은 유지됩니다.

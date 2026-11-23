@@ -70,16 +70,27 @@ def execute_run(screen, paths, joystick, run_number, start, clock):
                                  'planned_onset': offset,
                                  'observed_onset': time.perf_counter() - start})
         if phase == 'task':
-            target, cursor = Target(), Cursor(perturbation_degrees=PERTURBATION_DEGREES)
-            path = paths[cycle]
+            size = screen.screen.get_size()
+            target = Target(screen_size=size)
+            cursor = Cursor(perturbation_degrees=PERTURBATION_DEGREES, screen_size=size)
+            # Path coordinates describe the target rectangle's top-left corner.
+            # Translate each trajectory so its first target center is screen center.
+            path = np.asarray(paths[cycle], dtype=float).copy()
+            path += np.asarray(target.rect.topleft) - path[0]
+            first_frame = True
         while time.perf_counter() < deadline:
             poll_events()
             screen.overwrite()
             if phase == 'task':
                 # Index by time so dropped frames do not lengthen a block.
                 idx = min(int(max(0, time.perf_counter() - phase_start) * len(path) / BLOCK_SECONDS), len(path) - 1)
+                if first_frame:
+                    idx = 0
+                    x, y, sx, sy = cursor.cur_x, cursor.cur_y, 0.0, 0.0
+                    first_frame = False
+                else:
+                    x, y, sx, sy = cursor.mode(screen, target, _joystick=joystick)
                 target.move(path=path, idx=idx)
-                x, y, sx, sy = cursor.mode(screen, target, _joystick=joystick)
                 hit = target.update(screen, x, y)
                 cursor.update(x, y, screen)
             else:

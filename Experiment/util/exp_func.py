@@ -53,10 +53,12 @@ class Screen:
 
 
 class Cursor:
-    def __init__(self, speed=3.5, perturbation_degrees=0.0):
+    def __init__(self, speed=3.5, perturbation_degrees=0.0, screen_size=None):
         self._param = Parameters()
-        self.cur_x = 995  # Initialize the cursor's x position.
-        self.cur_y = 575  # Initialize the cursor's y position.
+        if screen_size is not None:
+            self._param.width, self._param.height = screen_size
+        self.cur_x = self._param.width // 2
+        self.cur_y = self._param.height // 2
         self.max_x = self._param.width - self._param.cursor_diameter  # Define the max value of cursor's x position.
         self.max_y = self._param.height - self._param.cursor_diameter  # Define the max value of cursor's y position.
         self._speed = speed
@@ -120,10 +122,13 @@ class Cursor:
 
 
 class Target:
-    def __init__(self):
+    def __init__(self, screen_size=None):
         self._param = Parameters()
+        if screen_size is not None:
+            self._param.width, self._param.height = screen_size
         self.rect = Rect(self._param.target_x, self._param.target_y,
                          self._param.target_diameter, self._param.target_diameter)
+        self.rect.center = (self._param.width // 2, self._param.height // 2)
         self.target = None
         self.idx = 0
         self.hit = 0
