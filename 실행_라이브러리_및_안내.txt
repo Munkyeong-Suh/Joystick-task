@@ -1,0 +1,44 @@
+TIS joystick 실험 실행 안내
+
+필수 외부 라이브러리 (Experiment/main.py 실행)
+- numpy: Path/Path_1.npy ~ Path_20.npy 궤적 불러오기
+- pygame (2.6.1): 화면, 키보드, 조이스틱, 시간 제어
+- pickle, time, pathlib, os, sys: Python 기본 라이브러리로 별도 설치 불필요
+
+설치: python -m pip install -r requirements-experiment.txt
+실행: python Experiment/main.py
+실행 위치와 무관하게 프로젝트 기준으로 궤적과 저장 폴더를 찾습니다.
+실제 조이스틱(0번 장치, 축 0/1)과 화면이 필요합니다.
+기존 화면/궤적 좌표는 1920 x 1080 기준입니다.
+requirements-experiment.txt로 이번 실험 라이브러리를 설치합니다.
+OpenCV, Pillow, pymongo는 이번 실험 진입점에서 사용하지 않습니다.
+CNN/DDPG 학습·경로 생성·영상 제작 코드는 별도 용도이며 위 설치 목록의 실행 범위가 아닙니다.
+
+실험 구조
+총 4개 run. 각 run 준비 화면에서 s를 새로 눌러 시작합니다. r/c 키는 필요 없습니다.
+시작 직후 10초: 검은 배경의 흰 fixation cross만 표시.
+Run 1, 2: [task 15초 → rest 15초] x 20회.
+Run 3, 4: [rest 15초 → task 15초] x 20회.
+Rest에도 fixation cross만 표시합니다.
+각 run의 계획 시간은 610초(10분 10초)입니다. 준비/파일 저장 시간은 제외됩니다.
+화면 갱신 및 운영체제 스케줄링으로 실제 표시 시점에 프레임 단위 오차가 있을 수 있습니다.
+각 run 종료 후 준비 화면으로 돌아갑니다. Run 4 종료 후 추가 run은 시작되지 않습니다.
+q 또는 Esc 또는 창 닫기로 종료합니다.
+각 원본 궤적 전체를 15초에 걸쳐 재생합니다(경과시간으로 위치 인덱스 계산).
+원본 궤적은 750개 표본이며 60Hz 화면에서 시간에 맞춰 재생합니다.
+
+저장
+Experiment/exp_result/<입력한 subject ID>/behavior_data_1.pkl ~ behavior_data_4.pkl
+기존 cursor/target/joystick/hit/time 필드를 유지합니다(time은 s 입력 기준 초).
+run, schedule, blocks(계획/관측 시작 시각), elapsed_seconds를 추가합니다.
+행동 표본은 task 동안 저장됩니다. fixation/rest는 blocks로 식별합니다.
+같은 ID의 기존 run 파일이 있으면 덮어쓰지 않고 중단합니다.
+
+Perturbation (각도 회전)
+모든 run(1~4)의 모든 task에 화면 기준 시계방향 30도 회전 적용.
+오른쪽 조작은 오른쪽 아래 30도 방향으로 커서를 이동시킵니다.
+Experiment/main.py의 PERTURBATION_DEGREES 값으로 변경합니다.
+0은 회전 없음, 음수는 반시계방향입니다.
+속도 크기는 유지하며 화면 경계에서는 기존 위치 제한이 적용됩니다.
+저장된 joystick은 기존과 동일하게 회전 전 입력 x 속도(3.5)입니다.
+perturbation_degrees, perturbation_direction, joystick_values 메타데이터를 저장합니다.
