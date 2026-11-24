@@ -28,7 +28,8 @@ q 또는 Esc 또는 창 닫기로 종료합니다.
 원본 궤적은 750개 표본이며 60Hz 화면에서 시간에 맞춰 재생합니다.
 
 저장
-Experiment/exp_result/<입력한 subject ID>/behavior_data_1.pkl ~ behavior_data_4.pkl
+Experiment/exp_result/<입력한 subject ID>/
+각 run마다 behavior_data_N.pkl, behavior_data_N.csv, events_N.tsv 저장 (N=1~4).
 기존 cursor/target/joystick/hit/time 필드를 유지합니다(time은 s 입력 기준 초).
 run, schedule, blocks(계획/관측 시작 시각), elapsed_seconds를 추가합니다.
 행동 표본은 task 동안 저장됩니다. fixation/rest는 blocks로 식별합니다.
@@ -46,3 +47,22 @@ perturbation_degrees, perturbation_direction, joystick_values 메타데이터를
 각 task 시작 시 커서와 타깃 중심을 실제 화면 중앙에 고정합니다.
 첫 프레임은 중앙 위치를 표시하고 다음 프레임부터 입력/궤적 이동을 적용합니다.
 원본 궤적 파일은 유지하고 시작점 기준으로 평행이동합니다. 화면 경계 제한은 유지됩니다.
+
+추가 결과 형식 및 중간 저장 (schema_version=2)
+- 행동 CSV: task 프레임별 run, cycle, path_id, time_s, cursor_x/y, target_x/y,
+  target_center_x/y, joystick_x/y, hit, perturbation_deg. UTF-8 BOM으로 Excel 지원.
+- target_x/y는 타깃 사각형 왼쪽 위, target_center_x/y는 중심 좌표(픽셀).
+- CSV 및 pkl 표본의 cycle/path_id는 1~20. 기존 blocks/schedule의 cycle은 0~19 유지.
+- joystick은 회전 전 입력 × 3.5. 각 task 첫 프레임은 0으로 기록.
+- events TSV: onset, duration, trial_type, run, cycle, path_id, planned_onset,
+  planned_duration, observed_onset, display_offset, completed, run_status.
+- onset은 첫 화면 flip 직후 시각, duration은 다음 구간 첫 flip까지의 시간.
+  마지막/중단 구간은 화면을 지우는 flip까지 기록. 모든 시간은 s 입력 기준 초.
+  소프트웨어 측정 시각이며 광센서로 측정한 실제 모니터 발광 시각은 아님.
+- fixation/rest의 path_id와 알 수 없는 값은 n/a.
+- CSV는 프레임마다 기록하고 구간 경계마다 버퍼를 저장. pkl/events는 구간 경계에서
+  백그라운드로 임시 파일을 쓴 뒤 교체. 이전 저장이 진행 중이면 다음 중간 저장은 건너뜀.
+- 완료/일반 중도 종료(q/Esc/창 닫기/예외) 시 최종 진행분 저장 후 종료.
+  pkl status와 TSV run_status: running(진행 중), completed(완료), aborted(중단).
+- 강제 프로세스 종료/전원 차단 시 마지막 완료된 중간 저장 이후 데이터는 유실 가능.
+- 추가 외부 라이브러리 없음. csv/concurrent.futures는 Python 기본 라이브러리.

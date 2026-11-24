@@ -35,10 +35,41 @@ played over 15 seconds. Display timing is subject to frame and operating-system 
 
 ## Output
 
-Run data is saved as `Experiment/exp_result/<subject>/behavior_data_1.pkl` through
-`behavior_data_4.pkl`. Task samples include cursor, target, unrotated speed-scaled
-joystick input, hit, and time from the start trigger. Schedule, block onset times,
-rotation settings, and elapsed duration are also recorded.
+For each run, `Experiment/exp_result/<subject>/` contains:
+
+- `behavior_data_<run>.pkl`: complete Python dictionary, including task samples,
+  schedule, block timings, rotation settings, and status.
+- `behavior_data_<run>.csv`: one row per task frame (UTF-8 BOM, Excel-compatible).
+- `events_<run>.tsv`: one row per entered fixation/task/rest block.
+
+CSV columns: `run`, `cycle`, `path_id`, `time_s`, `cursor_x`, `cursor_y`,
+`target_x`, `target_y`, `target_center_x`, `target_center_y`, `joystick_x`,
+`joystick_y`, `hit`, `perturbation_deg`. All times are seconds since the start
+trigger, and positions are pixels (x rightward, y downward). Target x/y are the
+rectangle top-left; target_center_x/y are its center. Joystick values are
+unrotated inputs multiplied by speed 3.5, not raw axes. The first task frame has
+zero recorded input. `hit` uses the existing target bounding rectangle test.
+CSV cycle/path IDs and new per-sample pkl cycle/path IDs are 1–20. Legacy
+`blocks[].cycle` and schedule cycle values remain 0–19 for compatibility.
+
+TSV `onset` is measured immediately after the first display flip of a block.
+`duration` runs until the next block's first flip, or the clearing flip at run
+completion/abort. These are software timestamps, not photodiode-measured screen
+onsets. `planned_onset`/`planned_duration` preserve the intended schedule;
+`observed_onset` preserves code-entry timing. Other fields are `trial_type`,
+`run`, `cycle`, `path_id`, `display_offset`, `completed`, and `run_status`.
+Unavailable values are `n/a`. Rest/fixation have no path ID.
+
+CSV rows are streamed and flushed at block boundaries. Pickle and events files
+are atomically replaced in the background at block boundaries, with the latest
+checkpoint skipped if the preceding write is still busy to avoid waiting for disk
+I/O in the display loop. On normal completion or handled interruption (q/Esc,
+window close, or Python exception), the final current-run data is saved and the
+writer finishes before exit. Pkl `status` and TSV `run_status` distinguish
+`running`, `completed`, and `aborted`; interrupted pkl files also record
+`termination_reason`. Forced process termination or power loss can lose data
+since the latest completed checkpoint. This is not an automatic resume feature.
+Any existing result files block reuse of the subject/session ID.
 
 Existing participant data, training outputs, and local environments are excluded
 from this repository. See `실행_라이브러리_및_안내.txt` for Korean instructions.
