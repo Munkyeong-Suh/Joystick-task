@@ -12,7 +12,9 @@ python Experiment/main.py
 ```
 
 A joystick with axes 0 and 1 is required. Coordinates are based on a 1920 × 1080 display.
-Enter a new subject/session ID at startup. Existing run files are never overwritten.
+Enter a subject ID at startup. Existing run files are never overwritten.
+If that ID already has results, a new `session_YYYYMMDD_HHMMSS_microseconds/`
+folder is created underneath it; the selected path is printed in the terminal.
 Use `requirements-experiment.txt` for this experiment. This repository contains
 the experiment entry point, supporting utility, and the 20 required trajectories.
 
@@ -69,7 +71,8 @@ writer finishes before exit. Pkl `status` and TSV `run_status` distinguish
 `running`, `completed`, and `aborted`; interrupted pkl files also record
 `termination_reason`. Forced process termination or power loss can lose data
 since the latest completed checkpoint. This is not an automatic resume feature.
-Any existing result files block reuse of the subject/session ID.
+Reusing a subject ID creates a new session folder instead of stopping the program.
+Closing the Ready screen before the start trigger does not create result files.
 
 Existing participant data, training outputs, and local environments are excluded
 from this repository. See `실행_라이브러리_및_안내.txt` for Korean instructions.
@@ -82,3 +85,13 @@ joystick logging. Physical display and joystick operation still require validati
 
 Every task starts with the cursor and target center at the actual screen center.
 Trajectories are translated relative to their first sample; original files are unchanged.
+
+## Windows keyboard troubleshooting
+
+`s` must be pressed in the fullscreen experiment Ready window. If necessary,
+click that window or select it using Alt+Tab, then release and press `s` again.
+If PowerShell displays `PS C:\...>` or typed s characters, the experiment window
+does not have focus or the program has exited; rerun `python main.py` from
+`Experiment/` (or `python Experiment/main.py` from the repository root).
+Connecting another display alone does not forward PowerShell keyboard input to
+the experiment. The program does not capture keys globally.

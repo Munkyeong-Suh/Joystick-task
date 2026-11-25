@@ -1,5 +1,6 @@
 """Four independently triggered joystick runs (610 seconds each)."""
 import time
+from datetime import datetime
 from pathlib import Path
 
 import numpy as np
@@ -54,6 +55,9 @@ def wait_for_start(screen, font, run_number, clock):
             if (event.type == G.KEYDOWN and event.key == G.K_s
                     and released and run_number <= N_RUNS):
                 return time.perf_counter()
+        # Recover if KEYUP occurred while another window had keyboard focus.
+        if G.key.get_focused() and not G.key.get_pressed()[G.K_s]:
+            released = True
         clock.tick(FPS)
 
 
@@ -145,15 +149,31 @@ def execute_run(screen, paths, joystick, run_number, start, clock, writer=None):
     return record
 
 
+def session_output(root, subject):
+    """Keep first-session paths compatible; isolate any subsequent session."""
+    base = Path(root) / 'Experiment' / 'exp_result' / subject
+    base.mkdir(parents=True, exist_ok=True)
+    if not any(base.glob('behavior_data_*')) and not any(base.glob('events_*')):
+        return base
+    stamp = datetime.now().strftime('%Y%m%d_%H%M%S_%f')
+    candidate = base / f'session_{stamp}'
+    suffix = 1
+    while True:
+        try:
+            candidate.mkdir()
+            return candidate
+        except FileExistsError:
+            candidate = base / f'session_{stamp}_{suffix}'
+            suffix += 1
+
+
 def main():
     subject = input('Please Enter the Subject ID : ').strip()
     if not subject or subject in ('.', '..') or any(c in subject for c in '/\\'):
         raise ValueError('Enter a non-empty subject ID without path separators')
-    output = ROOT / 'Experiment' / 'exp_result' / subject
-    output.mkdir(parents=True, exist_ok=True)
-    # Refuse accidental overwriting before the experiment begins.
-    if any(output.glob('behavior_data_*')) or any(output.glob('events_*')):
-        raise FileExistsError('Existing run data found. Use a new subject/session ID.')
+    output = session_output(ROOT, subject)
+    print(f'Results will be saved to: {output.resolve()}')
+    print('Press s in the experiment Ready window, not in PowerShell. Click the experiment screen if needed.')
     paths = [np.load(ROOT / 'Path' / f'Path_{i}.npy') for i in range(1, 21)]
     if any(len(path) < 2 for path in paths):
         raise ValueError('Each trajectory must contain at least two samples')

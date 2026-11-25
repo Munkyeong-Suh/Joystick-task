@@ -23,13 +23,19 @@ class ResultWriter:
         self.run = run
         self.executor = ThreadPoolExecutor(max_workers=1)
         self.pending = None
-        self.behavior_file = (self.output / f'behavior_data_{run}.csv').open(
-            'x', newline='', encoding='utf-8-sig')
-        self.csv = csv.writer(self.behavior_file)
-        self.csv.writerow(BEHAVIOR_COLUMNS)
-        self.behavior_file.flush()
+        # Do not create phantom results while waiting for the start trigger.
+        self.behavior_file = None
+        self.csv = None
+
+    def _ensure_csv(self):
+        if self.behavior_file is None:
+            self.behavior_file = (self.output / f'behavior_data_{self.run}.csv').open(
+                'x', newline='', encoding='utf-8-sig')
+            self.csv = csv.writer(self.behavior_file)
+            self.csv.writerow(BEHAVIOR_COLUMNS)
 
     def sample(self, record, cycle, path_id, target_radius):
+        self._ensure_csv()
         x, y = record['cursor'][-1]
         tx, ty = record['target'][-1]
         sx, sy = record['joystick'][-1]
@@ -40,6 +46,7 @@ class ResultWriter:
         ])
 
     def flush(self):
+        self._ensure_csv()
         self.behavior_file.flush()
 
     def checkpoint(self, record):
@@ -92,4 +99,5 @@ class ResultWriter:
                 self.pending.result()
         finally:
             self.executor.shutdown(wait=True)
-            self.behavior_file.close()
+            if self.behavior_file is not None:
+                self.behavior_file.close()

@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import patch, MagicMock
 
 os.environ.setdefault('SDL_VIDEODRIVER', 'dummy')
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'Experiment'))
@@ -82,6 +82,37 @@ class ResultTests(unittest.TestCase):
                 self.assertNotEqual(events[-1]['duration'], 'n/a')
                 self.assertAlmostEqual(sum(float(r['duration']) for r in events),
                                        record['elapsed_seconds'], delta=.001)
+
+    def test_existing_id_gets_new_session_without_overwrite(self):
+        with tempfile.TemporaryDirectory() as root:
+            first = experiment.session_output(root, '1111')
+            original = first / 'behavior_data_1.csv'
+            original.write_text('existing results')
+            second = experiment.session_output(root, '1111')
+            third = experiment.session_output(root, '1111')
+            self.assertEqual(second.parent, first)
+            self.assertNotEqual(second, third)
+            self.assertEqual(original.read_text(), 'existing results')
+            self.assertTrue(second.is_dir())
+
+    def test_leaving_ready_does_not_create_results(self):
+        with tempfile.TemporaryDirectory() as output:
+            writer = ResultWriter(output, 1)
+            writer.close()
+            self.assertEqual(list(Path(output).iterdir()), [])
+
+    def test_start_after_release_lost_outside_window(self):
+        screen, font, clock = MagicMock(), MagicMock(), MagicMock()
+        held, released = {G.K_s: True}, {G.K_s: False}
+        start = SimpleNamespace(type=G.KEYDOWN, key=G.K_s)
+        with patch.object(G.event, 'clear'), \
+             patch.object(G.key, 'get_pressed', side_effect=[held, released]), \
+             patch.object(G.key, 'get_focused', return_value=True), \
+             patch.object(experiment, 'poll_events', side_effect=[[], [start]]), \
+             patch.object(experiment, 'flip'):
+            result = experiment.wait_for_start(screen, font, 1, clock)
+        self.assertIsInstance(result, float)
+        clock.tick.assert_called_once()
 
     def test_checkpoint_exists_before_close(self):
         with tempfile.TemporaryDirectory() as output:
