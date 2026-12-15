@@ -95,3 +95,7 @@ does not have focus or the program has exited; rerun `python main.py` from
 `Experiment/` (or `python Experiment/main.py` from the repository root).
 Connecting another display alone does not forward PowerShell keyboard input to
 the experiment. The program does not capture keys globally.
+
+## License
+
+This project is licensed under the MIT License.
